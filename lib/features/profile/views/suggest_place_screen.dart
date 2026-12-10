@@ -4,18 +4,29 @@ import 'package:vietnam_trekking_mobile/core/widgets/cards/image_load_card.dart'
 import '../../../core/widgets/app_bar/app_top_bar_with_back.dart';
 import '../../../core/widgets/buttons/btn_login_style.dart';
 import '../../../core/widgets/inputs/login_input_field.dart';
+import '../../journey/data/models/contribution_model.dart';
 import '../view_models/suggest_place_viewmodel.dart';
 import '../../../l10n/app_localizations.dart';
 
 class SuggestPlaceScreen extends StatefulWidget {
-  const SuggestPlaceScreen({super.key});
+  final ContributionModel? editingContribution;
+
+  const SuggestPlaceScreen({super.key, this.editingContribution});
 
   @override
   State<SuggestPlaceScreen> createState() => _SuggestPlaceScreenState();
 }
 
 class _SuggestPlaceScreenState extends State<SuggestPlaceScreen> {
-  final SuggestPlaceViewModel _viewModel = SuggestPlaceViewModel();
+  late final SuggestPlaceViewModel _viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = SuggestPlaceViewModel(
+      editingContribution: widget.editingContribution,
+    );
+  }
 
   @override
   void dispose() {
@@ -27,13 +38,17 @@ class _SuggestPlaceScreenState extends State<SuggestPlaceScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
+    final isEditing = widget.editingContribution != null;
+    final adminNote = widget.editingContribution?.adminNote?.trim();
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
       body: SafeArea(
         child: Column(
           children: [
-            AppTopBarWithBack(title: l10n.proposePlace),
+            AppTopBarWithBack(
+              title: isEditing ? l10n.contributionRevisionDirection : l10n.proposePlace,
+            ),
             Expanded(
               child: ListenableBuilder(
                 listenable: _viewModel,
@@ -46,7 +61,53 @@ class _SuggestPlaceScreenState extends State<SuggestPlaceScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (_viewModel.error != null) Text(_viewModel.error!),
+                        if (isEditing && adminNote != null && adminNote.isNotEmpty) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            margin: const EdgeInsets.only(bottom: 16),
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: colorScheme.primary.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.reviews_outlined,
+                                  size: 18,
+                                  color: colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    adminNote,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontStyle: FontStyle.italic,
+                                      color: colorScheme.onSurface,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        if (_viewModel.error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              _viewModel.error!,
+                              style: TextStyle(
+                                color: colorScheme.error,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
                         if (_viewModel.provinces.isEmpty)
                           TextButton(
                             onPressed: _viewModel.loadProvinces,
@@ -183,15 +244,24 @@ class _SuggestPlaceScreenState extends State<SuggestPlaceScreen> {
                               Expanded(
                                 child: ListView.builder(
                                   scrollDirection: Axis.horizontal,
-                                  itemCount: _viewModel.selectedImages.length,
+                                  itemCount: _viewModel.existingImageUrls.length +_viewModel.selectedImages.length,
                                   itemBuilder: (context, index) {
+                                    final existingCount =_viewModel.existingImageUrls.length;
+                                    if (index < existingCount) {
+                                      return Padding(
+                                        padding: const EdgeInsets.only(right: 10),
+                                        child: _buildNetworkImageCard(
+                                          _viewModel.existingImageUrls[index],
+                                          () => _viewModel.removeExistingImage(index),
+                                        ),
+                                      );
+                                    }
+                                    final fileIndex = index - existingCount;
                                     return Padding(
                                       padding: const EdgeInsets.only(right: 10),
                                       child: ImageLoadCard(
-                                        imageUrl:
-                                            _viewModel.selectedImages[index],
-                                        onTapRemove: () =>
-                                            _viewModel.removeImage(index),
+                                        imageUrl:_viewModel.selectedImages[fileIndex],
+                                        onTapRemove: () =>_viewModel.removeImage(fileIndex),
                                       ),
                                     );
                                   },
@@ -237,7 +307,7 @@ class _SuggestPlaceScreenState extends State<SuggestPlaceScreen> {
                               backgroundColor: Colors.green,
                             ),
                           );
-                          Navigator.pop(context);
+                          Navigator.pop(context, true);
                         }
                       },
                     );
@@ -247,6 +317,44 @@ class _SuggestPlaceScreenState extends State<SuggestPlaceScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildNetworkImageCard(String url, VoidCallback onRemove) {
+    return SizedBox(
+      width: 72,
+      height: 72,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.network(
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(
+                color: Colors.grey.shade300,
+                child: const Icon(Icons.broken_image_outlined, size: 22),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: GestureDetector(
+              onTap: onRemove,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: const BoxDecoration(
+                  color: Colors.black54,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.close, size: 14, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

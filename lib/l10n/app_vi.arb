@@ -18,6 +18,7 @@
     "fullNameHint": "Nhập họ và tên",
     "confirmPasswordLabel": "Xác nhận mật khẩu",
     "confirmPasswordHint": "Nhập lại mật khẩu",
+    "contributionRevisionDirection": "Hướng dẫn chỉnh sửa",
     "agreeToTermsPrefix": "Tôi đồng ý với ",
     "termsOfService": "Điều khoản dịch vụ",
     "and": " & ",

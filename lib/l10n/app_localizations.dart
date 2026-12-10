@@ -206,6 +206,12 @@ abstract class AppLocalizations {
   /// **'Nhập lại mật khẩu'**
   String get confirmPasswordHint;
 
+  /// No description provided for @contributionRevisionDirection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hướng dẫn chỉnh sửa'**
+  String get contributionRevisionDirection;
+
   /// No description provided for @agreeToTermsPrefix.
   ///
   /// In vi, this message translates to:

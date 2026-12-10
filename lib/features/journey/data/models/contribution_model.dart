@@ -14,6 +14,12 @@ class ContributionModel {
   final String? adminNote;
   final String? resultingRouteId;
   final String? resultingPlaceId;
+  final String? provinceId;
+  final String? difficulty;
+  final String? notes;
+  final String? address;
+  final double? latitude;
+  final double? longtitude;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -32,6 +38,12 @@ class ContributionModel {
     this.adminNote,
     this.resultingRouteId,
     this.resultingPlaceId,
+    this.provinceId,
+    this.difficulty,
+    this.notes,
+    this.address,
+    this.latitude,
+    this.longtitude,
     this.createdAt,
     this.updatedAt,
   });
@@ -46,6 +58,17 @@ class ContributionModel {
         (isPlace ? 'PLACE' : 'ROUTE');
     final String type = json['type'] as String? ??
         (isPlace ? 'PLACE_SUGGESTION' : 'ROUTE_SUBMISSION');
+
+    double? lat;
+    double? lng;
+    final loc=json['location'];
+    if (loc is Map && loc['coordinates'] is List && loc['coordinates'].length == 2) {
+      final coords = loc['coordinates'] as List;
+      if (coords[0] is num && coords[1] is num) {
+        lng = (coords[0] as num).toDouble();
+        lat = (coords[1] as num).toDouble();
+      }
+    }
 
     return ContributionModel(
       contributionKind: kind,
@@ -67,6 +90,12 @@ class ContributionModel {
       adminNote: json['adminNote'] as String?,
       resultingRouteId: json['resultingRouteId'] as String?,
       resultingPlaceId: json['resultingPlaceId'] as String?,
+      provinceId: json['provinceId'] as String?,
+      difficulty: json['difficulty'] as String?,
+      notes: json['notes'] as String?,
+      address: json['address'] as String?,
+      latitude: lat,
+      longtitude: lng,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'] as String)
           : null,

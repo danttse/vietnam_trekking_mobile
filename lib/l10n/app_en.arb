@@ -18,6 +18,7 @@
     "fullNameHint": "Enter your full name",
     "confirmPasswordLabel": "Confirm password",
     "confirmPasswordHint": "Re-enter your password",
+    "contributionRevisionDirection": "Direction for revision",
     "agreeToTermsPrefix": "I agree to the ",
     "termsOfService": "Terms of Service",
     "and": " & ",

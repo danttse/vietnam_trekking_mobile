@@ -64,6 +64,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get confirmPasswordHint => 'Nhập lại mật khẩu';
 
   @override
+  String get contributionRevisionDirection => 'Hướng dẫn chỉnh sửa';
+
+  @override
   String get agreeToTermsPrefix => 'Tôi đồng ý với ';
 
   @override

@@ -64,6 +64,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmPasswordHint => 'Re-enter your password';
 
   @override
+  String get contributionRevisionDirection => 'Direction for revision';
+
+  @override
   String get agreeToTermsPrefix => 'I agree to the ';
 
   @override

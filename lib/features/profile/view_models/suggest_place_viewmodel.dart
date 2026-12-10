@@ -12,16 +12,19 @@ import '../../../core/services/offline_store.dart';
 import '../../../core/services/user_api_service.dart';
 import '../../../core/services/trekking_upload_service.dart';
 import '../../../core/network/api_error_handler.dart';
+import '../../journey/data/models/contribution_model.dart';
 
 class SuggestPlaceViewModel extends ChangeNotifier {
   final UserApiService _api;
   final TrekkingUploadService _uploads;
+  final ContributionModel? editingContribution;
   final TextEditingController placeNameController = TextEditingController();
   final TextEditingController gpsController = TextEditingController();
   final TextEditingController altitudeController = TextEditingController();
   final TextEditingController descriptionController = TextEditingController();
   final ImagePicker _picker = ImagePicker();
   final List<File> _selectedImages = [];
+  final List<String> _existingImageUrls = [];
   final Map<String, String> _provinceIds = {};
   final Map<String, String> _uploadedImages = {};
   final String _operationId = List.generate(
@@ -34,17 +37,41 @@ class SuggestPlaceViewModel extends ChangeNotifier {
   bool _disposed = false;
   String? error;
 
-  SuggestPlaceViewModel({UserApiService? api, TrekkingUploadService? uploads})
-    : _api = api ?? UserApiService(),
-      _uploads = uploads ?? TrekkingUploadService() {
+  SuggestPlaceViewModel({
+    UserApiService? api,
+    TrekkingUploadService? uploads,
+    this.editingContribution,
+  }) : _api = api ?? UserApiService(),
+       _uploads = uploads ?? TrekkingUploadService() {
+    _prefillFromEditing();
     loadProvinces();
   }
+
+  bool get isEditing => editingContribution != null;
   List<File> get selectedImages => _selectedImages;
+  List<String> get existingImageUrls => _existingImageUrls;
   String get selectedProvince => _selectedProvince;
   String get selectedDifficulty => _selectedDifficulty;
   List<String> get provinces => _provinceIds.keys.toList();
   List<String> get difficulties => const ['Dễ', 'Trung bình', 'Khó', 'Cực khó'];
   bool get isLoading => _isLoading;
+
+  static const _difficultyApiValues = ['EASY', 'MODERATE', 'HARD', 'EXPERT'];
+
+  void _prefillFromEditing() {
+    final item = editingContribution;
+    if (item == null) return;
+    placeNameController.text = item.proposedName ?? '';
+    descriptionController.text = item.description ?? '';
+    if (item.latitude != null && item.longtitude != null) {
+      gpsController.text = '${item.latitude}, ${item.longtitude}';
+    }
+    final diffIdx = _difficultyApiValues.indexOf((item.difficulty ?? '').toUpperCase());
+    if (diffIdx >= 0 && diffIdx < difficulties.length) {
+      _selectedDifficulty = difficulties[diffIdx];
+    }
+    _existingImageUrls.addAll(item.images);
+  }
 
   Future<void> loadProvinces() async {
     try {
@@ -54,6 +81,15 @@ class SuggestPlaceViewModel extends ChangeNotifier {
       for (final province in data['provinces'] as List) {
         _provinceIds[province['name'] as String] =
             province['provinceId'] as String;
+      }
+      final targetProvinceId = editingContribution?.provinceId;
+      if (targetProvinceId != null && targetProvinceId.isNotEmpty) {
+        for (final entry in _provinceIds.entries) {
+          if (entry.value == targetProvinceId) {
+            _selectedProvince = entry.key;
+            break;
+          }
+        }
       }
       if (!_provinceIds.containsKey(_selectedProvince))
         _selectedProvince = provinces.isEmpty ? '' : provinces.first;
@@ -129,6 +165,11 @@ class SuggestPlaceViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void removeExistingImage(int index) {
+    _existingImageUrls.removeAt(index);
+    notifyListeners();
+  }
+
   Future<bool> submit() async {
     if (_isLoading) return false;
     final coords = gpsController.text
@@ -158,6 +199,28 @@ class SuggestPlaceViewModel extends ChangeNotifier {
         _uploadedImages[image.path] = url;
         urls.add(url);
       }
+      final allImages = [..._existingImageUrls, ...urls];
+      final difficultyValue =
+          _difficultyApiValues[difficulties.indexOf(_selectedDifficulty)];
+
+      if (editingContribution != null) {
+        await _api.trekking.post(
+          '/contributions/me/${editingContribution!.contributionId}/resubmit',
+          data: {
+            'provinceId': _provinceIds[_selectedProvince],
+            'proposedName': placeNameController.text.trim(),
+            'description': descriptionController.text.trim(),
+            'location': {
+              'type': 'Point',
+              'coordinates': [coords[1], coords[0]],
+            },
+            'difficulty': difficultyValue,
+            'images': allImages,
+          },
+        );
+        return true;
+      }
+
       final payload = {
         'clientOperationId': _operationId,
         'provinceId': _provinceIds[_selectedProvince],
@@ -167,13 +230,8 @@ class SuggestPlaceViewModel extends ChangeNotifier {
           'type': 'Point',
           'coordinates': [coords[1], coords[0]],
         },
-        'difficulty': [
-          'EASY',
-          'MODERATE',
-          'HARD',
-          'EXPERT',
-        ][difficulties.indexOf(_selectedDifficulty)],
-        'images': urls,
+        'difficulty': difficultyValue,
+        'images': allImages,
       };
 
       // Luu offline vao local_contributions va outbox truoc de dam bao an toan du lieu

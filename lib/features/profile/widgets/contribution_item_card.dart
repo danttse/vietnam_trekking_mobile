@@ -7,12 +7,14 @@ class ContributionItemCard extends StatelessWidget {
   final ContributionModel contribution;
   final bool isRejectedTab;
   final VoidCallback? onTap;
+  final VoidCallback? onEdit;
 
   const ContributionItemCard({
     super.key,
     required this.contribution,
     this.isRejectedTab = false,
     this.onTap,
+    this.onEdit,
   });
 
   bool get _isRoute =>
@@ -26,6 +28,7 @@ class ContributionItemCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final showRejectionReason = isRejectedTab || contribution.status == 'REJECTED';
+    final isNeedsRevision = contribution.status == 'NEEDS_REVISION';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -61,19 +64,40 @@ class ContributionItemCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            contribution.proposedName?.trim().isNotEmpty == true
-                                ? contribution.proposedName!
-                                : (_isRoute
-                                    ? l10n.contributionTypeRoute
-                                    : l10n.contributionTypePlace),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: colorScheme.onSurface,
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  contribution.proposedName?.trim().isNotEmpty == true
+                                    ? contribution.proposedName!
+                                      : (_isRoute
+                                      ? l10n.contributionTypeRoute
+                                      : l10n.contributionTypePlace),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: colorScheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              if (contribution.status == 'NEEDS_REVISION')
+                                InkWell(
+                                  onTap: onEdit ?? onTap,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(6),
+                                    child: Icon(
+                                      Icons.edit_rounded,
+                                      size: 16,
+                                      color: colorScheme.primary,
+                                    ),
+                                  ),
+                                ),
+                            ]
                           ),
                           const SizedBox(height: 5),
                           Row(
@@ -141,7 +165,7 @@ class ContributionItemCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (showRejectionReason) ...[
+                if (showRejectionReason||isNeedsRevision) ...[
                   const SizedBox(height: 10),
                   Divider(
                     height: 1,
@@ -153,17 +177,23 @@ class ContributionItemCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        Icons.cancel_outlined,
+                        isNeedsRevision ? Icons.reviews_outlined : Icons.error_outline_rounded,
                         size: 13,
-                        color: colorScheme.error,
+                        color: isNeedsRevision
+                            ? colorScheme.primary.withValues(alpha: 0.8)
+                            : colorScheme.error.withValues(alpha: 0.8),
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        l10n.rejectionReason,
+                        isNeedsRevision
+                            ? l10n.contributionRevisionDirection
+                            : l10n.rejectionReason,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: colorScheme.error,
+                          color: isNeedsRevision
+                              ? colorScheme.primary
+                              : colorScheme.error,
                         ),
                       ),
                     ],

@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/app_bar/app_top_bar_with_back.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../journey/data/models/contribution_model.dart';
 import '../view_models/my_contributions_viewmodel.dart';
 import '../widgets/contribution_item_card.dart';
+import '../widgets/edit_route_contribution_sheet.dart';
+import 'suggest_place_screen.dart';
 
 class MyContributionsScreen extends StatefulWidget {
   final MyContributionsViewModel? viewModel;
@@ -180,6 +183,24 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
     );
   }
 
+  Future<void> _handleEditContribution(ContributionModel item) async {
+    final isPlace =item.type == 'PLACE_SUGGESTION' || item.contributionKind == 'PLACE';
+    final bool? updated = isPlace? await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SuggestPlaceScreen(editingContribution: item),
+            ),
+          )
+        : await EditRouteContributionSheet.show(
+            context,
+            contribution: item,
+          );
+
+    if (updated == true && mounted) {
+      await _viewModel.loadContributions();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -260,6 +281,9 @@ class _MyContributionsScreenState extends State<MyContributionsScreen> {
                         return ContributionItemCard(
                           contribution: item,
                           isRejectedTab: _viewModel.selectedTabIndex == 2,
+                          onEdit: item.status == 'NEEDS_REVISION'
+                              ? () => _handleEditContribution(item)
+                              : null,
                         );
                       },
                     ),

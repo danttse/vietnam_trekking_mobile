@@ -539,6 +539,16 @@ class JourneyRepository {
     }
   }
 
+  Future<ContributionModel> resubmitContribution(String contributionId,Map<String, dynamic> body,) async {
+    final response = await _catalog.dio.post(
+      '/contributions/me/$contributionId/resubmit',
+      data: body,
+    );
+    final raw = response.data as Map<String, dynamic>;
+    final data = Map<String, dynamic>.from(raw['data'] as Map);
+    return ContributionModel.fromJson(data);
+  }
+
   // ── PRIVATE HELPERS ───────────────────────────────────────────────────────
 
   MarkerModel _localMarkerToModel(

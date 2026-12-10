@@ -320,6 +320,14 @@ class JourneyRemoteDataSource {
     return ContributionModel.fromJson(_unwrap(resp.data));
   }
 
+  Future<ContributionModel> reSubmitContribution(String contributionId,Map<String, dynamic> data) async {
+    final resp = await _dio.post(
+      '/contributions/me/$contributionId/resubmit',
+      data: data,
+    );
+    return ContributionModel.fromJson(_unwrap(resp.data));
+  }
+
   // ── HELPERS ───────────────────────────────────────────────────────────────
 
   /// Chuyển body marker từ flat (lat/lng) sang GeoJSON Point nếu cần.
