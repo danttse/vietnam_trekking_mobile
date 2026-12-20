@@ -45,7 +45,8 @@ class LoginViewModel extends ChangeNotifier {
   /// Requirement 4.6: set [_isLoading] = true trong suốt quá trình call.
   Future<bool> login(String email, String password) async {
     // Bước 1: Validate — không gọi repo nếu dữ liệu không hợp lệ (Req 4.8)
-    final validationError = _validate(email, password);
+    final trimmedEmail = email.trim();
+    final validationError = _validate(trimmedEmail, password);
     if (validationError != null) {
       _errorMessage = validationError;
       notifyListeners();
@@ -60,7 +61,7 @@ class LoginViewModel extends ChangeNotifier {
     try {
       // Bước 3: Gọi repository (Req 4.1)
       final response = await _repository.login(
-        LoginRequest(email: email, password: password),
+        LoginRequest(email: trimmedEmail, password: password),
       );
 
       // Bước 4: Lưu token khi thành công (Req 4.2)
@@ -176,13 +177,13 @@ class LoginViewModel extends ChangeNotifier {
   /// Trả về thông báo lỗi nếu không hợp lệ, hoặc `null` nếu hợp lệ.
   /// Requirement 4.8.
   String? _validate(String email, String password) {
-    if (email.trim().isEmpty) {
+    if (email.isEmpty) {
       return 'Vui lòng nhập email';
     }
 
     // Regex đơn giản kiểm tra định dạng email cơ bản
     final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-    if (!emailRegex.hasMatch(email.trim())) {
+    if (!emailRegex.hasMatch(email)) {
       return 'Email không hợp lệ';
     }
 

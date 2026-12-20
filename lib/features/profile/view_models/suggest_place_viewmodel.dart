@@ -7,7 +7,6 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sqflite/sqflite.dart';
 
-import '../../../core/database/database_helper.dart';
 import '../../../core/services/offline_store.dart';
 import '../../../core/services/user_api_service.dart';
 import '../../../core/services/trekking_upload_service.dart';
@@ -16,6 +15,7 @@ import '../../journey/data/models/contribution_model.dart';
 
 class SuggestPlaceViewModel extends ChangeNotifier {
   final UserApiService _api;
+  final OfflineStore _offline;
   final TrekkingUploadService _uploads;
   final ContributionModel? editingContribution;
   final TextEditingController placeNameController = TextEditingController();
@@ -39,9 +39,11 @@ class SuggestPlaceViewModel extends ChangeNotifier {
 
   SuggestPlaceViewModel({
     UserApiService? api,
+    OfflineStore? offline,
     TrekkingUploadService? uploads,
     this.editingContribution,
   }) : _api = api ?? UserApiService(),
+       _offline = offline ?? OfflineStore.instance,
        _uploads = uploads ?? TrekkingUploadService() {
     _prefillFromEditing();
     loadProvinces();
@@ -237,9 +239,9 @@ class SuggestPlaceViewModel extends ChangeNotifier {
       // Luu offline vao local_contributions va outbox truoc de dam bao an toan du lieu
       String? localOwner;
       try {
-        localOwner = await OfflineStore.currentOwner();
+        localOwner = await _offline.ownerProvider();
         if (localOwner != null && localOwner.isNotEmpty) {
-          final db = await DatabaseHelper.instance.database;
+          final db = await _offline.databaseHelper.database;
           final now = DateTime.now().toUtc().toIso8601String();
           await db.insert(
             'local_contributions',
@@ -278,7 +280,7 @@ class SuggestPlaceViewModel extends ChangeNotifier {
       // Cap nhat SYNCED va don dep outbox khi gui thanh cong len server
       try {
         if (localOwner != null && localOwner.isNotEmpty) {
-          final db = await DatabaseHelper.instance.database;
+          final db = await _offline.databaseHelper.database;
           final respData = response.data is Map ? response.data as Map : null;
           final inner = respData?['data'] is Map ? respData!['data'] as Map : respData;
           final serverId = inner?['placeSuggestionId'] ??

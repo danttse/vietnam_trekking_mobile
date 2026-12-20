@@ -13,6 +13,8 @@ class JourneyTrack {
         math.cos(a.latitude * radians) *
             math.cos(b.latitude * radians) *
             math.pow(math.sin(lng / 2), 2);
+    // clamp treats NaN as the upper bound, which would invent a half-world trip.
+    if (!h.isFinite) return double.nan;
     return 6371000 * 2 * math.asin(math.sqrt(h.clamp(0, 1)));
   }
 

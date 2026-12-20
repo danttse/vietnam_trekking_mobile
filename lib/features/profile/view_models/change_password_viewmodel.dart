@@ -5,10 +5,11 @@ import '../../../core/network/dio_client.dart';
 import '../../../core/services/auth_event_bus.dart';
 import '../../../core/services/token_storage.dart';
 import '../../auth/data/exceptions/auth_exception.dart';
+import '../../auth/repository/auth_repository.dart';
 import '../../auth/repository/auth_repository_impl.dart';
 
 class ChangePasswordViewModel extends ChangeNotifier {
-  late final AuthRepositoryImpl _repository;
+  final AuthRepository _repository;
 
   bool _isLoading = false;
   bool _isCurrentPasswordObscured = true;
@@ -22,11 +23,14 @@ class ChangePasswordViewModel extends ChangeNotifier {
   bool get isConfirmPasswordObscured => _isConfirmPasswordObscured;
   String? get errorMessage => _errorMessage;
 
-  ChangePasswordViewModel() {
-    final tokenStorage = const SecureTokenStorage();
+  ChangePasswordViewModel({AuthRepository? repository})
+      : _repository = repository ?? _defaultRepository();
+
+  static AuthRepository _defaultRepository() {
+    const tokenStorage = SecureTokenStorage();
     final eventBus = AuthEventBus();
     final dio = DioClient.createDio(tokenStorage: tokenStorage, eventBus: eventBus);
-    _repository = AuthRepositoryImpl(dio: dio, tokenStorage: tokenStorage);
+    return AuthRepositoryImpl(dio: dio, tokenStorage: tokenStorage);
   }
 
   void toggleCurrentPasswordVisibility() {
